@@ -50,8 +50,8 @@ private fun parseRotations(input: String): List<Rotation> =
 private fun countRotationsEndingAtZero(input: String): Int {
     var dial = START
     var password = 0
-    for (rotation in parseRotations(input)) {
-        dial = (dial + rotation.direction.step * rotation.distance).mod(DIAL_SIZE)
+    for ((direction, distance) in parseRotations(input)) {
+        dial = (dial + direction.step * distance).mod(DIAL_SIZE)
         if (dial == 0) password++
     }
     return password
@@ -60,14 +60,14 @@ private fun countRotationsEndingAtZero(input: String): Int {
 private fun countClicksPointingAtZero(input: String): Int {
     var position = START
     var password = 0
-    for (rotation in parseRotations(input)) {
-        val end = position + rotation.direction.step * rotation.distance
+    for ((direction, distance) in parseRotations(input)) {
+        val end = position + direction.step * distance
         // Every click moves the dial one number towards `end`, and the dial points at 0 exactly
         // when the number it reaches is a multiple of 100. Counting the multiples crossed is
         // equivalent to simulating click by click, and stays cheap however often a rotation
         // wraps: a right turn crosses the multiples in (position, end], a left turn those in
         // [end, position).
-        password += when (rotation.direction) {
+        password += when (direction) {
             Direction.RIGHT -> end.floorDiv(DIAL_SIZE) - position.floorDiv(DIAL_SIZE)
             Direction.LEFT -> (position - 1).floorDiv(DIAL_SIZE) - (end - 1).floorDiv(DIAL_SIZE)
         }

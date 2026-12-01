@@ -2,6 +2,7 @@ package nl.jolanrensen.app
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.awt.Desktop
 import java.io.IOException
 import java.net.URI
 import java.net.URLEncoder
@@ -31,6 +32,13 @@ internal object AocHttp {
             throw AocException("fetching the puzzle input failed (HTTP $status): ${body.stripTags().trim().take(200)}")
         }
         return body
+    }
+
+    /** Opens the puzzle page for [year] and [day] in the default browser. */
+    fun openInBrowser(year: Int, day: Int) {
+        Desktop.getDesktop().browse(
+            URI("https://adventofcode.com/$year/day/$day"),
+        )
     }
 
     /** Posts the answer for [level] and classifies adventofcode.com's reply. */

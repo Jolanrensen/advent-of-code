@@ -7,22 +7,22 @@ import kotlin.time.Duration.Companion.seconds
  * Adventofcode.com's reply to a submitted answer, classified into the outcomes that matter.
  * [message] always carries the reply text itself.
  */
-sealed interface SubmissionOutcome {
+public sealed interface SubmissionOutcome {
 
     /** The answer was accepted. */
-    data class Correct(override val message: String) : SubmissionOutcome
+    public data class Correct(override val message: String) : SubmissionOutcome
 
     /** The answer was rejected. */
-    data class Incorrect(override val message: String) : SubmissionOutcome
+    public data class Incorrect(override val message: String) : SubmissionOutcome
 
     /** The answer was rejected only because a wrong answer was submitted recently; retry after [wait]. */
-    data class TooSoon(val wait: Duration, override val message: String) : SubmissionOutcome
+    public data class TooSoon(val wait: Duration, override val message: String) : SubmissionOutcome
 
     /** Anything else (already solved, wrong level, day locked, ...) — read [message]. */
-    data class Unexpected(override val message: String) : SubmissionOutcome
+    public data class Unexpected(override val message: String) : SubmissionOutcome
 
     /** The reply text from adventofcode.com. */
-    val message: String
+    public val message: String
 }
 
 /** Extracts and classifies the answer feedback from an adventofcode.com HTML page. */

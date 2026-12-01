@@ -13,11 +13,11 @@ import kotlin.time.Instant
 import kotlin.time.measureTimedValue
 
 /** A framework failure with a message that is meant to be read as-is, such as a missing session or a failed request. */
-class AocException(message: String) : RuntimeException(message)
+public class AocException(message: String) : RuntimeException(message)
 
 /** The two parts every Advent of Code puzzle has. [level] is the number adventofcode.com expects when submitting. */
 @Serializable
-enum class Part(val level: Int) {
+public enum class Part(public val level: Int) {
     ONE(1),
     TWO(2),
 }
@@ -41,11 +41,11 @@ enum class Part(val level: Int) {
  * submitting need a session cookie: either the `session` key in `local.properties` at the
  * repository root, or the `AOC_SESSION` environment variable.
  */
-abstract class Aoc(
+public abstract class Aoc(
     /** The puzzle year, for example 2025. */
-    val year: Int,
+    public val year: Int,
     /** The puzzle day, 1 to 25. */
-    val day: Int,
+    public val day: Int,
 ) {
     init {
         require(year >= 2015) { "the first Advent of Code was in 2015, not $year" }
@@ -53,17 +53,17 @@ abstract class Aoc(
     }
 
     /** Solves [Part.ONE] of the puzzle for the raw [input]. */
-    abstract fun part1Solution(input: String): Any
+    public abstract fun part1Solution(input: String): Any
 
     /** Solves [Part.TWO] of the puzzle for the raw [input]. */
-    abstract fun part2Solution(input: String): Any
+    public abstract fun part2Solution(input: String): Any
 
     /**
      * The raw puzzle input: served from `inputs/<year>/day<DD>.txt` when cached, fetched from
      * adventofcode.com otherwise. If the puzzle has not unlocked yet, this first suspends with a
      * countdown — each puzzle unlocks at midnight US/Eastern.
      */
-    suspend fun fetchInputData(): String {
+    public suspend fun fetchInputData(): String {
         inMemoryInput?.let { return it }
         AocFiles.readCachedInput(year, day)?.let {
             inMemoryInput = it
@@ -78,10 +78,34 @@ abstract class Aoc(
     }
 
     /**
+     * Submits an answer for [Part.ONE] of this puzzle to adventofcode.com.
+     *
+     * If the submission is rejected only because of the per-puzzle rate limit, this suspends until
+     * retrying is allowed and retries automatically.
+     *
+     * @param answer the answer to submit; it is converted to a string before being sent
+     * @return the result of the submission, containing the classified adventofcode.com reply on
+     * success or the failure that prevented submission
+     */
+    public suspend fun submitPart1Solution(answer: Any): Result<SubmissionOutcome> = submitSolution(Part.ONE, answer)
+
+    /**
+     * Submits an answer for [Part.TWO] of this puzzle to adventofcode.com.
+     *
+     * If the submission is rejected only because of the per-puzzle rate limit, this suspends until
+     * retrying is allowed and retries automatically.
+     *
+     * @param answer the answer to submit; it is converted to a string before being sent
+     * @return the result of the submission, containing the classified adventofcode.com reply on
+     * success or the failure that prevented submission
+     */
+    public suspend fun submitPart2Solution(answer: Any): Result<SubmissionOutcome> = submitSolution(Part.TWO, answer)
+
+    /**
      * Submits the answer for [part] to adventofcode.com. If the answer is rejected only because
      * of the per-puzzle rate limit, this waits and retries automatically.
      */
-    suspend fun submitSolution(part: Part, answer: Any): Result<SubmissionOutcome> {
+    public suspend fun submitSolution(part: Part, answer: Any): Result<SubmissionOutcome> {
         val session = AocSession.resolve()
         var attempts = 0
         while (true) {
@@ -97,7 +121,7 @@ abstract class Aoc(
      * Suspends until this puzzle unlocks. Advent of Code releases each day at midnight
      * US/Eastern (05:00 UTC in December), printing a live countdown while waiting.
      */
-    suspend fun awaitUnlocked() {
+    public suspend fun awaitUnlocked() {
         val unlocksAt = Instant.parse("$year-12-${day.toString().padStart(2, '0')}T05:00:00Z")
         var countdownShown = false
         while (true) {
@@ -114,12 +138,16 @@ abstract class Aoc(
         if (countdownShown) println()
     }
 
+    public fun openInBrowser() {
+        AocHttp.openInBrowser(year, day)
+    }
+
     /**
      * Entry point: fetches the input, solves both parts, prints the answers with timings, and —
      * for parts whose answers were never accepted by adventofcode.com — asks whether to submit
      * each answer. Answer `y` at the prompt to submit, anything else to skip.
      */
-    fun run() {
+    public fun run() {
         runBlocking {
             try {
                 execute()
