@@ -3,6 +3,7 @@ plugins {
         alias(kotlin.jvm)
         alias(ktlint)
     }
+    alias(libs.plugins.kotlin.dataframe)
 
     // Apply the Application plugin to add support for building an executable JVM application.
     application
@@ -10,6 +11,7 @@ plugins {
 
 dependencies {
     implementation(projects.aocFramework)
+    implementation(libs.bundles.kotlinxEcosystem)
     testImplementation(kotlin("test"))
 }
 

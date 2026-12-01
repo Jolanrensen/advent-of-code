@@ -1,6 +1,6 @@
 package nl.jolanrensen.app.year2025.day01
 
-import nl.jolanrensen.app.Aoc
+import nl.jolanrensen.app.AocStringInput
 
 /**
  * [Day 1: Secret Entrance](https://adventofcode.com/2025/day/1).
@@ -9,7 +9,7 @@ import nl.jolanrensen.app.Aoc
  * line is a rotation: an `L` or `R` for the direction, followed by the number of clicks to turn,
  * with the dial wrapping around at both ends.
  */
-class Day01 : Aoc(year = 2025, day = 1) {
+object Day01 : AocStringInput(year = 2025, day = 1) {
 
     /**
      * The safe turns out to be a decoy: the password is the number of rotations that leave the
@@ -76,4 +76,7 @@ private fun countClicksPointingAtZero(input: String): Int {
     return password
 }
 
-fun main() = Day01().run()
+suspend fun main(): Unit = with(Day01) {
+//    submitPart1Solution()
+//    submitPart2Solution()
+}

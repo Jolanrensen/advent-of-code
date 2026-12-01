@@ -2,8 +2,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 plugins {
     alias(conventions.plugins.aocbuild.base)
-    // Apply the Kotlin JVM plugin to add support for Kotlin in JVM projects.
-    kotlin("jvm")
+    alias(libs.plugins.kotlin.jvm)
 }
 
 kotlin {

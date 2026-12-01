@@ -1,8 +1,6 @@
 package nl.jolanrensen.app
 
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import java.util.Locale
 import kotlin.system.exitProcess
@@ -25,23 +23,24 @@ public enum class Part(public val level: Int) {
 /**
  * One Advent of Code puzzle.
  *
- * Implement both parts and give the day a `main` function:
+ * Implement both parts, the input parser, and give the day a `main` function:
  *
  * ```kotlin
- * class Day01 : Aoc(year = 2025, day = 1) {
+ * object Day01 : AocStringInput(year = 2025, day = 1) {
  *     override fun part1Solution(input: String): Any = ...
  *     override fun part2Solution(input: String): Any = ...
  * }
  *
- * fun main() = Day01().run()
+ * suspend fun main() = Day01.submitSolution()
  * ```
  *
- * [run] fetches the puzzle input from adventofcode.com — cached under `inputs/` from then on —
- * solves both parts, prints the answers with timings, and offers to submit them. Fetching and
- * submitting need a session cookie: either the `session` key in `local.properties` at the
- * repository root, or the `AOC_SESSION` environment variable.
+ * [submitBothSolutions] fetches the puzzle input from adventofcode.com — cached under `inputs/` from
+ * then on — solves both parts, prints the answers with timings, and submits each answer that
+ * adventofcode.com has not accepted yet. [submitPart1Solution] and [submitPart2Solution] do the
+ * same for a single part. Fetching and submitting need a session cookie: either the `session`
+ * key in `local.properties` at the repository root, or the `AOC_SESSION` environment variable.
  */
-public abstract class Aoc(
+public abstract class Aoc<I>(
     /** The puzzle year, for example 2025. */
     public val year: Int,
     /** The puzzle day, 1 to 25. */
@@ -53,17 +52,17 @@ public abstract class Aoc(
     }
 
     /** Solves [Part.ONE] of the puzzle for the raw [input]. */
-    public abstract fun part1Solution(input: String): Any
+    public abstract fun part1Solution(input: I): Any
 
     /** Solves [Part.TWO] of the puzzle for the raw [input]. */
-    public abstract fun part2Solution(input: String): Any
+    public abstract fun part2Solution(input: I): Any
 
     /**
      * The raw puzzle input: served from `inputs/<year>/day<DD>.txt` when cached, fetched from
      * adventofcode.com otherwise. If the puzzle has not unlocked yet, this first suspends with a
      * countdown — each puzzle unlocks at midnight US/Eastern.
      */
-    public suspend fun fetchInputData(): String {
+    public suspend fun fetchRawInputData(): String {
         inMemoryInput?.let { return it }
         AocFiles.readCachedInput(year, day)?.let {
             inMemoryInput = it
@@ -78,43 +77,77 @@ public abstract class Aoc(
     }
 
     /**
-     * Submits an answer for [Part.ONE] of this puzzle to adventofcode.com.
+     * Parses the raw input data into the input type [I].
+     */
+    public abstract fun parseInputData(input: String): I
+
+    /**
+     * Solves [Part.ONE] of this puzzle for the real puzzle input and submits the answer to
+     * adventofcode.com in one go.
      *
      * If the submission is rejected only because of the per-puzzle rate limit, this suspends until
      * retrying is allowed and retries automatically.
      *
-     * @param answer the answer to submit; it is converted to a string before being sent
      * @return the result of the submission, containing the classified adventofcode.com reply on
      * success or the failure that prevented submission
      */
-    public suspend fun submitPart1Solution(answer: Any): Result<SubmissionOutcome> = submitSolution(Part.ONE, answer)
+    public suspend fun submitPart1Solution(): Result<SubmissionOutcome> = submitSolution(Part.ONE)
 
     /**
-     * Submits an answer for [Part.TWO] of this puzzle to adventofcode.com.
+     * Solves [Part.TWO] of this puzzle for the real puzzle input and submits the answer to
+     * adventofcode.com in one go.
      *
      * If the submission is rejected only because of the per-puzzle rate limit, this suspends until
      * retrying is allowed and retries automatically.
      *
-     * @param answer the answer to submit; it is converted to a string before being sent
      * @return the result of the submission, containing the classified adventofcode.com reply on
      * success or the failure that prevented submission
      */
-    public suspend fun submitPart2Solution(answer: Any): Result<SubmissionOutcome> = submitSolution(Part.TWO, answer)
+    public suspend fun submitPart2Solution(): Result<SubmissionOutcome> = submitSolution(Part.TWO)
 
     /**
-     * Submits the answer for [part] to adventofcode.com. If the answer is rejected only because
-     * of the per-puzzle rate limit, this waits and retries automatically.
+     * Solves [part] of this puzzle for the real puzzle input and submits the answer to
+     * adventofcode.com in one go.
+     *
+     * A part whose answer is already recorded as accepted is not submitted again: a matching
+     * answer is reported as [SubmissionOutcome.Correct], a differing one as
+     * [SubmissionOutcome.Incorrect]. If the submission is rejected only because of the per-puzzle
+     * rate limit, this waits and retries automatically, and answers that adventofcode.com
+     * accepts are recorded.
+     *
+     * @return the result of the submission, containing the classified adventofcode.com reply on
+     * success or the failure that prevented submission
      */
-    public suspend fun submitSolution(part: Part, answer: Any): Result<SubmissionOutcome> {
-        val session = AocSession.resolve()
-        var attempts = 0
-        while (true) {
-            val result = AocHttp.submitAnswer(year, day, part.level, answer.toString(), session)
-            val tooSoon = result.getOrNull() as? SubmissionOutcome.TooSoon ?: return result
-            if (++attempts > MAX_SUBMIT_ATTEMPTS) return result
-            println("adventofcode.com rate limited the answer — retrying in ${tooSoon.wait}")
-            delay(tooSoon.wait)
+    public suspend fun submitSolution(part: Part): Result<SubmissionOutcome> {
+        val input = fetchRawInputData()
+        val parsedInput = parseInputData(input)
+
+        val knownAnswers = AocFiles.readAnswers(year, day)
+        val (answer, duration) = try {
+            measureTimedValue { solve(part, parsedInput) }
+        } catch (e: Throwable) {
+            System.err.println("part ${part.level} failed:")
+            e.printStackTrace()
+            return Result.failure(e)
         }
+        val answerText = answer.toString()
+        val recorded = knownAnswers[part]
+        val mark = when (recorded) {
+            null -> ""
+            answerText -> "  ✓ matches the recorded answer"
+            else -> "  ✗ recorded answer was $recorded"
+        }
+        println("part ${part.level}: $answerText ($duration)$mark")
+        if (recorded != null) {
+            return Result.success(
+                if (recorded == answerText) {
+                    SubmissionOutcome.Correct("part ${part.level} was already solved — nothing was submitted")
+                } else {
+                    SubmissionOutcome.Incorrect("part ${part.level} was already solved with \"$recorded\"")
+                },
+            )
+        }
+        return submitAnswer(part, answer)
     }
 
     /**
@@ -142,77 +175,44 @@ public abstract class Aoc(
         AocHttp.openInBrowser(year, day)
     }
 
-    /**
-     * Entry point: fetches the input, solves both parts, prints the answers with timings, and —
-     * for parts whose answers were never accepted by adventofcode.com — asks whether to submit
-     * each answer. Answer `y` at the prompt to submit, anything else to skip.
-     */
-    public fun run() {
-        runBlocking {
-            try {
-                execute()
-            } catch (e: AocException) {
-                System.err.println(e.message)
-                exitProcess(1)
-            }
-        }
-    }
-
     private var inMemoryInput: String? = null
 
-    private suspend fun execute() {
-        println("Advent of Code $year · day $day")
-        val input = fetchInputData()
-        println("input: ${input.length} characters")
-
-        val knownAnswers = AocFiles.readAnswers(year, day)
-        var failures = 0
-        for (part in Part.entries) {
-            val (answer, duration) = try {
-                measureTimedValue { solve(part, input) }
-            } catch (e: Throwable) {
-                failures++
-                System.err.println("part ${part.level} failed:")
-                e.printStackTrace()
-                continue
-            }
-            val answerText = answer.toString()
-            val recorded = knownAnswers[part]
-            val mark = when (recorded) {
-                null -> ""
-                answerText -> "  ✓ matches the recorded answer"
-                else -> "  ✗ recorded answer was $recorded"
-            }
-            println("part ${part.level}: $answerText ($duration)$mark")
-            if (recorded == null) offerSubmission(part, answer, knownAnswers)
-        }
-        if (failures > 0) exitProcess(1)
-    }
-
-    private fun solve(part: Part, input: String): Any =
+    private fun solve(part: Part, input: I): Any =
         when (part) {
             Part.ONE -> part1Solution(input)
             Part.TWO -> part2Solution(input)
         }
 
-    private suspend fun offerSubmission(part: Part, answer: Any, knownAnswers: Map<Part, String>) {
-        print("submit part ${part.level} answer \"$answer\" to adventofcode.com? [y/N] ")
-        val confirmed = readlnOrNull()?.trim()?.equals("y", ignoreCase = true) == true
-        if (!confirmed) {
-            println("skipped")
-            return
-        }
-        val result = try {
-            submitSolution(part, answer)
+    private suspend fun submitAnswer(part: Part, answer: Any): Result<SubmissionOutcome> {
+        try {
+            val session = AocSession.resolve()
+            var attempts = 0
+            while (true) {
+                val result = AocHttp.submitAnswer(year, day, part.level, answer.toString(), session)
+                val tooSoon = result.getOrNull() as? SubmissionOutcome.TooSoon
+                    ?: return reportSubmission(part, answer, result)
+                if (++attempts > MAX_SUBMIT_ATTEMPTS) return reportSubmission(part, answer, result)
+                println("adventofcode.com rate limited the answer — retrying in ${tooSoon.wait}")
+                delay(tooSoon.wait)
+            }
         } catch (e: AocException) {
             System.err.println("submitting part ${part.level} failed: ${e.message}")
-            return
+            return Result.failure(e)
         }
+    }
+
+    private suspend fun reportSubmission(
+        part: Part,
+        answer: Any,
+        result: Result<SubmissionOutcome>,
+    ): Result<SubmissionOutcome> {
         result.fold(
             onSuccess = { outcome ->
                 println(outcome.message)
                 if (outcome is SubmissionOutcome.Correct) {
-                    AocFiles.writeAnswers(year, day, knownAnswers + (part to answer.toString()))
+                    // Read the recorded answers fresh, so submitting both parts in one run records both.
+                    val answers = AocFiles.readAnswers(year, day)
+                    AocFiles.writeAnswers(year, day, answers + (part to answer.toString()))
                     println("answer recorded in ${AocFiles.answersPath(year, day)}")
                 }
             },
@@ -220,6 +220,7 @@ public abstract class Aoc(
                 System.err.println("submitting part ${part.level} failed: ${e.message}")
             },
         )
+        return result
     }
 
     private fun formatCountdown(remaining: Duration): String =
@@ -230,4 +231,13 @@ public abstract class Aoc(
     private companion object {
         const val MAX_SUBMIT_ATTEMPTS = 3
     }
+}
+
+public abstract class AocStringInput(
+    /** The puzzle year, for example 2025. */
+    year: Int,
+    /** The puzzle day, 1 to 25. */
+    day: Int,
+) : Aoc<String>(year, day) {
+    override fun parseInputData(input: String): String = input
 }
