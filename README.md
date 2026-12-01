@@ -3,6 +3,12 @@
 Kotlin solutions for [Advent of Code](https://adventofcode.com), built on a small framework that
 fetches puzzle inputs, times both parts, and submits answers for you.
 
+## Branches
+
+I keep `main` clean and spoiler-free: the 2026 day files here are stubs. The actual solutions for
+2026 live in the [`solutions`](https://github.com/Jolanrensen/advent-of-code/tree/solutions)
+branch.
+
 ## One-time setup
 
 The framework needs the `session` cookie of a logged-in adventofcode.com browser session
@@ -22,55 +28,79 @@ accidental regressions in a solution easy to spot.
 
 ## Running
 
-Each day has its own `main`; run it from IntelliJ IDEA with the gutter icon next to it, or from
-the command line:
+Every day has its own `main()`, runnable from the IDE. Before a puzzle unlocks it waits out the
+countdown and then opens the puzzle page in the browser:
 
-```bash
-./gradlew :aoc-puzzles:run                                    # the 2025 day 1 demo
-./gradlew :aoc-puzzles:run -PmainClass=nl.jolanrensen.app.year2025.day01.Day01Kt
+```kotlin
+suspend fun main(): Unit =
+    with(Day02) {
+        awaitUnlocked()
+        openInBrowser()
+    }
 ```
 
-`run()` fetches the input (cached under `inputs/` from then on), solves both parts, prints the
-answers with timings, and — for parts whose answers were never accepted — asks whether to submit
-each answer to adventofcode.com (`y` submits, anything else skips). If the puzzle hasn't
-unlocked yet, it waits and prints a countdown until midnight US/Eastern, then fetches the input
-the moment it is available.
+Once the solutions are written, call `runPart1Solution()` or `runPart2Solution()` from `main()`
+for a timed dry run: each fetches the real puzzle input, solves that part, and prints the
+answer with its timing. `submitPart1Solution()` and `submitPart2Solution()` run a part the same
+way and then submit its answer to adventofcode.com in one go.
 
 ## Adding a day
 
-Create `aoc-puzzles/src/main/kotlin/year<YYYY>/day<DD>/Day01.kt` with package
-`nl.jolanrensen.app.year<YYYY>.day<DD>`:
+Create `aoc-puzzles/src/main/kotlin/nl/jolanrensen/aoc/year<YYYY>/day<DD>/Day<DD>.kt` with
+package `nl.jolanrensen.aoc.year<YYYY>.day<DD>`:
 
 ```kotlin
-package nl.jolanrensen.app.year2026.day01
+package nl.jolanrensen.aoc.year2026.day13
 
-import nl.jolanrensen.app.Aoc
+import nl.jolanrensen.aoc.Aoc
 
-class Day01 : Aoc(year = 2026, day = 1) {
-    override fun part1Solution(input: String): Any = TODO()
-    override fun part2Solution(input: String): Any = TODO()
+object Day13 : Aoc<Any>(year = 2026, day = 13) {
+
+    override fun parseInputData(input: String): Any {
+        TODO("Not yet implemented")
+    }
+
+    override fun part1Solution(input: Any): Any {
+        TODO("Not yet implemented")
+    }
+
+    override fun part2Solution(input: Any): Any {
+        TODO("Not yet implemented")
+    }
 }
 
-fun main() = Day01().run()
+suspend fun main(): Unit =
+    with(Day13) {
+        awaitUnlocked()
+        openInBrowser()
+    }
 ```
+
+`Aoc<I>` parses the raw input once with `parseInputData` and hands the result to both parts. A
+day that works on the raw input string as-is extends `AocStringInput` instead and omits
+`parseInputData`.
 
 ## The framework
 
 `Aoc` and friends live in [aoc-framework](aoc-framework):
 
+- `parseInputData(input)` — turn the raw input into the type both parts work on
 - `part1Solution(input)` / `part2Solution(input)` — implement these, plain and unit-testable
-- `fetchInputData()` — the raw puzzle input, cached at `inputs/<year>/day<DD>.txt`, with an
+- `fetchRawInputData()` — the raw puzzle input, cached at `inputs/<year>/day<DD>.txt`, with an
   unlock countdown when the day isn't out yet
-- `submitSolution(part, answer)` — submit the answer for a [Part] (`Part.ONE` or `Part.TWO`) and
-  classify adventofcode.com's reply as a `SubmissionOutcome` (`Correct`, `Incorrect`, `TooSoon`,
-  ...); rate-limited answers are retried automatically after the wait the site reports
-- `awaitUnlocked()` — suspend until the puzzle unlocks
-- `run()` — the entry point that ties it all together
+- `runPart1Solution()` / `runPart2Solution()` — a timed dry run: fetch the input, solve the
+  part, print the answer with its timing next to the recorded answer, if any, and return it
+- `submitPart1Solution()` / `submitPart2Solution()` / `submitSolution(part)` — solve a part for
+  the real input and submit its answer in one go; a part whose answer is already recorded as
+  accepted is not submitted again, rate-limited answers are retried automatically after the
+  wait the site reports, and adventofcode.com's reply is classified as a `SubmissionOutcome`
+  (`Correct`, `Incorrect`, `TooSoon`, ...)
+- `awaitUnlocked()` / `openInBrowser()` — wait out the unlock countdown / open the puzzle page
 
 Everything runs on coroutines: fetching and submitting suspend on `Dispatchers.IO`, and the
 unlock wait is a `delay` loop rather than a busy loop.
 
 ## Verifying
 
-`./gradlew test` runs the unit tests, including the 2025 day 1 demo against the example input
-from the puzzle text.
+`./gradlew test` runs the framework's unit tests: caching puzzle inputs and recorded answers on
+disk, and classifying adventofcode.com's replies.

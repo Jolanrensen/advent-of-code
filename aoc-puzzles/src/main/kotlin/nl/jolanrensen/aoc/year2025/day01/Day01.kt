@@ -81,7 +81,8 @@ private fun countClicksPointingAtZero(input: String): Int {
     return password
 }
 
-suspend fun main(): Unit = with(Day01) {
-//    submitPart1Solution()
-//    submitPart2Solution()
-}
+suspend fun main(): Unit =
+    with(Day01) {
+        // submitPart1Solution()
+        // submitPart2Solution()
+    }

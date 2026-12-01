@@ -1,5 +1,6 @@
 package nl.jolanrensen.aoc
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import java.util.Locale
@@ -31,16 +32,17 @@ public enum class Part(public val level: Int) {
  * }
  *
  * suspend fun main(): Unit = with(Day01) {
+ *     runPart1Solution()
  *     submitPart1Solution()
- *     submitPart2Solution()
  * }
  * ```
  *
- * [submitPart1Solution] and [submitPart2Solution] each fetch the puzzle input from
- * adventofcode.com — cached under `inputs/` from then on — solve their part, print the answer
- * with its timing, and submit that answer in one go. Fetching and submitting need a session
- * cookie: either the `session` key in `local.properties` at the repository root, or the
- * `AOC_SESSION` environment variable.
+ * [runPart1Solution] and [runPart2Solution] each fetch the puzzle input from adventofcode.com —
+ * cached under `inputs/` from then on — solve their part, and print the answer with its
+ * timing: a timed dry run that submits nothing. [submitPart1Solution] and [submitPart2Solution]
+ * run a part the same way and then submit its answer to adventofcode.com in one go. Fetching
+ * and submitting need a session cookie: either the `session` key in `local.properties` at the
+ * repository root, or the `AOC_SESSION` environment variable.
  */
 public abstract class Aoc<I>(
     /** The puzzle year, for example 2025. */
@@ -82,6 +84,48 @@ public abstract class Aoc<I>(
     }
 
     /**
+     * Runs [Part.ONE] of this puzzle for the real puzzle input as a timed dry run: fetches the
+     * input, solves the part, and prints the answer with its timing — without submitting
+     * anything.
+     *
+     * @return the computed answer
+     */
+    public suspend fun runPart1Solution(): Any = runSolution(Part.ONE)
+
+    /**
+     * Runs [Part.TWO] of this puzzle for the real puzzle input as a timed dry run: fetches the
+     * input, solves the part, and prints the answer with its timing — without submitting
+     * anything.
+     *
+     * @return the computed answer
+     */
+    public suspend fun runPart2Solution(): Any = runSolution(Part.TWO)
+
+    /**
+     * Runs [part] of this puzzle for the real puzzle input as a timed dry run: fetches the
+     * input, solves the part, and prints the answer with its timing next to the recorded
+     * answer, if any — without submitting anything. An exception thrown by the solution
+     * propagates to the caller.
+     *
+     * @return the computed answer
+     */
+    public suspend fun runSolution(part: Part): Any {
+        val input = fetchRawInputData()
+        val parsedInput = parseInputData(input)
+
+        val knownAnswers = AocFiles.readAnswers(year, day)
+        val (value, duration) = solveTimed(part, parsedInput)
+        val answerText = value.toString()
+        val mark = when (val recorded = knownAnswers[part]) {
+            null -> ""
+            answerText -> "  ✓ matches the recorded answer"
+            else -> "  ✗ recorded answer was $recorded"
+        }
+        println("part ${part.level}: $answerText ($duration)$mark")
+        return value
+    }
+
+    /**
      * Solves [Part.ONE] of this puzzle for the real puzzle input and submits the answer to
      * adventofcode.com in one go.
      *
@@ -106,8 +150,8 @@ public abstract class Aoc<I>(
     public suspend fun submitPart2Solution(): Result<SubmissionOutcome> = submitSolution(Part.TWO)
 
     /**
-     * Solves [part] of this puzzle for the real puzzle input and submits the answer to
-     * adventofcode.com in one go.
+     * Runs [part] of this puzzle for the real puzzle input via [runSolution] and submits the
+     * computed answer to adventofcode.com in one go.
      *
      * A part whose answer is already recorded as accepted is not submitted again: a matching
      * answer is reported as [SubmissionOutcome.Correct], a differing one as
@@ -119,28 +163,19 @@ public abstract class Aoc<I>(
      * success or the failure that prevented submission
      */
     public suspend fun submitSolution(part: Part): Result<SubmissionOutcome> {
-        val input = fetchRawInputData()
-        val parsedInput = parseInputData(input)
-
-        val knownAnswers = AocFiles.readAnswers(year, day)
-        val (value, duration) = try {
-            measureTimedValue { solve(part, parsedInput) }
+        val value = try {
+            runSolution(part)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
             System.err.println("part ${part.level} failed:")
             e.printStackTrace()
             return Result.failure(e)
         }
-        val answerText = value.toString()
-        val recorded = knownAnswers[part]
-        val mark = when (recorded) {
-            null -> ""
-            answerText -> "  ✓ matches the recorded answer"
-            else -> "  ✗ recorded answer was $recorded"
-        }
-        println("part ${part.level}: $answerText ($duration)$mark")
+        val recorded = AocFiles.readAnswers(year, day)[part]
         if (recorded != null) {
             return Result.success(
-                if (recorded == answerText) {
+                if (recorded == value.toString()) {
                     SubmissionOutcome.Correct("part ${part.level} was already solved — nothing was submitted")
                 } else {
                     SubmissionOutcome.Incorrect("part ${part.level} was already solved with \"$recorded\"")
@@ -156,7 +191,7 @@ public abstract class Aoc<I>(
      */
     public suspend fun awaitUnlocked() {
         val unlocksAt = Instant.parse(
-            "$year-12-${day.toString().padStart(2, '0')}T05:00:00Z"
+            "$year-12-${day.toString().padStart(2, '0')}T05:00:00Z",
         )
         var countdownShown = false
         while (true) {
@@ -184,6 +219,11 @@ public abstract class Aoc<I>(
         when (part) {
             Part.ONE -> part1Solution(input)
             Part.TWO -> part2Solution(input)
+        }
+
+    private fun solveTimed(part: Part, input: I) =
+        measureTimedValue {
+            solve(part, input)
         }
 
     private suspend fun submitAnswer(part: Part, answer: Any): Result<SubmissionOutcome> {

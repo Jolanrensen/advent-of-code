@@ -2,7 +2,6 @@ package nl.jolanrensen.aoc.year2026.day02
 
 import nl.jolanrensen.aoc.Aoc
 
-
 object Day02 : Aoc<Any>(year = 2026, day = 2) {
 
     override fun parseInputData(input: String): Any {
@@ -18,7 +17,8 @@ object Day02 : Aoc<Any>(year = 2026, day = 2) {
     }
 }
 
-suspend fun main(): Unit = with(Day02) {
-    awaitUnlocked()
-    openInBrowser()
-}
+suspend fun main(): Unit =
+    with(Day02) {
+        awaitUnlocked()
+        openInBrowser()
+    }
