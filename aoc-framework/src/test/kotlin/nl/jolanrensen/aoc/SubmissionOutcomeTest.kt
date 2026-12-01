@@ -1,4 +1,4 @@
-package nl.jolanrensen.app
+package nl.jolanrensen.aoc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

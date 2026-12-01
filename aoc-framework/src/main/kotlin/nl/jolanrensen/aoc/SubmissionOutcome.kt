@@ -1,4 +1,4 @@
-package nl.jolanrensen.app
+package nl.jolanrensen.aoc
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds

@@ -1,9 +1,8 @@
-package nl.jolanrensen.app
+package nl.jolanrensen.aoc
 
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import java.util.Locale
-import kotlin.system.exitProcess
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -27,18 +26,21 @@ public enum class Part(public val level: Int) {
  *
  * ```kotlin
  * object Day01 : AocStringInput(year = 2025, day = 1) {
- *     override fun part1Solution(input: String): Any = ...
- *     override fun part2Solution(input: String): Any = ...
+ *     override fun part1Solution(input: String) = ...
+ *     override fun part2Solution(input: String) = ...
  * }
  *
- * suspend fun main() = Day01.submitSolution()
+ * suspend fun main(): Unit = with(Day01) {
+ *     submitPart1Solution()
+ *     submitPart2Solution()
+ * }
  * ```
  *
- * [submitBothSolutions] fetches the puzzle input from adventofcode.com — cached under `inputs/` from
- * then on — solves both parts, prints the answers with timings, and submits each answer that
- * adventofcode.com has not accepted yet. [submitPart1Solution] and [submitPart2Solution] do the
- * same for a single part. Fetching and submitting need a session cookie: either the `session`
- * key in `local.properties` at the repository root, or the `AOC_SESSION` environment variable.
+ * [submitPart1Solution] and [submitPart2Solution] each fetch the puzzle input from
+ * adventofcode.com — cached under `inputs/` from then on — solve their part, print the answer
+ * with its timing, and submit that answer in one go. Fetching and submitting need a session
+ * cookie: either the `session` key in `local.properties` at the repository root, or the
+ * `AOC_SESSION` environment variable.
  */
 public abstract class Aoc<I>(
     /** The puzzle year, for example 2025. */
@@ -51,10 +53,13 @@ public abstract class Aoc<I>(
         require(day in 1..25) { "days run from 1 to 25, not $day" }
     }
 
-    /** Solves [Part.ONE] of the puzzle for the raw [input]. */
+    /** Parses the raw input data into the input type [I]. */
+    public abstract fun parseInputData(input: String): I
+
+    /** Solves [Part.ONE] of the puzzle for the [parsed][parseInputData] [input]. */
     public abstract fun part1Solution(input: I): Any
 
-    /** Solves [Part.TWO] of the puzzle for the raw [input]. */
+    /** Solves [Part.TWO] of the puzzle for the [parsed][parseInputData] [input]. */
     public abstract fun part2Solution(input: I): Any
 
     /**
@@ -75,11 +80,6 @@ public abstract class Aoc<I>(
         inMemoryInput = input
         return input
     }
-
-    /**
-     * Parses the raw input data into the input type [I].
-     */
-    public abstract fun parseInputData(input: String): I
 
     /**
      * Solves [Part.ONE] of this puzzle for the real puzzle input and submits the answer to
@@ -123,14 +123,14 @@ public abstract class Aoc<I>(
         val parsedInput = parseInputData(input)
 
         val knownAnswers = AocFiles.readAnswers(year, day)
-        val (answer, duration) = try {
+        val (value, duration) = try {
             measureTimedValue { solve(part, parsedInput) }
         } catch (e: Throwable) {
             System.err.println("part ${part.level} failed:")
             e.printStackTrace()
             return Result.failure(e)
         }
-        val answerText = answer.toString()
+        val answerText = value.toString()
         val recorded = knownAnswers[part]
         val mark = when (recorded) {
             null -> ""
@@ -147,7 +147,7 @@ public abstract class Aoc<I>(
                 },
             )
         }
-        return submitAnswer(part, answer)
+        return submitAnswer(part, value)
     }
 
     /**
@@ -155,7 +155,9 @@ public abstract class Aoc<I>(
      * US/Eastern (05:00 UTC in December), printing a live countdown while waiting.
      */
     public suspend fun awaitUnlocked() {
-        val unlocksAt = Instant.parse("$year-12-${day.toString().padStart(2, '0')}T05:00:00Z")
+        val unlocksAt = Instant.parse(
+            "$year-12-${day.toString().padStart(2, '0')}T05:00:00Z"
+        )
         var countdownShown = false
         while (true) {
             val remaining = unlocksAt - Clock.System.now()
@@ -171,6 +173,7 @@ public abstract class Aoc<I>(
         if (countdownShown) println()
     }
 
+    /** Opens this puzzle's page on adventofcode.com in the default browser. */
     public fun openInBrowser() {
         AocHttp.openInBrowser(year, day)
     }
@@ -233,6 +236,7 @@ public abstract class Aoc<I>(
     }
 }
 
+/** An [Aoc] puzzle that works on the raw input string directly, without a parsing step. */
 public abstract class AocStringInput(
     /** The puzzle year, for example 2025. */
     year: Int,

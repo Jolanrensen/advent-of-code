@@ -1,4 +1,4 @@
-package nl.jolanrensen.app
+package nl.jolanrensen.aoc
 
 import java.nio.file.Files
 import java.util.Properties

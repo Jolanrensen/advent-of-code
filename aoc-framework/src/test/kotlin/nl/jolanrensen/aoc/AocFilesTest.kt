@@ -1,4 +1,4 @@
-package nl.jolanrensen.app
+package nl.jolanrensen.aoc
 
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.io.TempDir

@@ -1,4 +1,4 @@
-package nl.jolanrensen.app
+package nl.jolanrensen.aoc
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

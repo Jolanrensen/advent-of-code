@@ -1,8 +1,13 @@
-package nl.jolanrensen.app.year2025.day01
+package nl.jolanrensen.aoc.year2025.day01
 
-import nl.jolanrensen.app.AocStringInput
+import nl.jolanrensen.aoc.AocStringInput
 
 /**
+ * **NOTE**: This is AI generated, to test the framework, that's all.
+ * Last year's AoC I did in Kotlin Notebook.
+ *
+ *
+ *
  * [Day 1: Secret Entrance](https://adventofcode.com/2025/day/1).
  *
  * A safe has a circular dial with the numbers 0 to 99 and starts out pointing at 50. Each input
