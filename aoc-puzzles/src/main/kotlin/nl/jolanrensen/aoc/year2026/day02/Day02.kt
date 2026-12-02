@@ -1,6 +1,10 @@
+@file:OptIn(ExperimentalPowerAssert::class)
+
 package nl.jolanrensen.aoc.year2026.day02
 
 import nl.jolanrensen.aoc.Aoc
+import kotlin.powerassert.ExperimentalPowerAssert
+import kotlin.powerassert.PowerAssert
 
 typealias Program = List<WaypointColor>
 
@@ -11,15 +15,19 @@ object Day02 : Aoc<Program>(year = 2026, day = 2) {
     }
 
     override fun parseInputData(input: String): Program =
-        input.map { WaypointColor.of(it) }
+        input.trim().map { WaypointColor.of(it) }
 
     override fun part1Solution(input: Program): String = distanceTraveled(input).toString()
 
     private fun distanceTraveled(input: Program): Int {
         val iterator = waypointSequence.iterator()
+        val _ = iterator.next() // initial
         return input.sumOf {
             var distance = 0
-            while (it != iterator.next()) distance++
+            do {
+                distance++
+            } while (iterator.next() != it)
+            // println("travelled $distance to $it")
             distance
         }
     }
@@ -44,9 +52,15 @@ enum class WaypointColor(val letter: Char) {
 
 suspend fun main(): Unit =
     with(Day02) {
+        // add the '-ea' VM option to run assert checks with Kotlin PowerAssert
+        assert(part1Solution(parseInputData("obbvb")) == "16")
         assert(part1Solution(parseInputData("roygbv")) == "11")
         assert(part1Solution(parseInputData("vbgyor")) == "30")
         assert(part1Solution(parseInputData("vvvvvv")) == "35")
 
-        println(input())
+        println(runPart1Solution())
+//        submitPart1Solution()
+
+
     }
+
