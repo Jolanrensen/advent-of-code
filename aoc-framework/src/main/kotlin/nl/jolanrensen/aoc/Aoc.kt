@@ -84,6 +84,13 @@ public abstract class Aoc<I>(
     }
 
     /**
+     * Fetches the raw puzzle input and parses it into the input type [I].
+     *
+     * @return the parsed puzzle input
+     */
+    public suspend fun fetchInputData(): I = parseInputData(fetchRawInputData())
+
+    /**
      * Runs [Part.ONE] of this puzzle for the real puzzle input as a timed dry run: fetches the
      * input, solves the part, and prints the answer with its timing — without submitting
      * anything.
@@ -110,18 +117,16 @@ public abstract class Aoc<I>(
      * @return the computed answer
      */
     public suspend fun runSolution(part: Part): String {
-        val input = fetchRawInputData()
-        val parsedInput = parseInputData(input)
+        val parsedInput = fetchInputData()
 
         val knownAnswers = AocFiles.readAnswers(year, day)
         val (value, duration) = solveTimed(part, parsedInput)
-        val answerText = value.toString()
         val mark = when (val recorded = knownAnswers[part]) {
             null -> ""
-            answerText -> "  ✓ matches the recorded answer"
+            value -> "  ✓ matches the recorded answer"
             else -> "  ✗ recorded answer was $recorded"
         }
-        println("part ${part.level}: $answerText ($duration)$mark")
+        println("part ${part.level}: $value ($duration)$mark")
         return value
     }
 
@@ -175,7 +180,7 @@ public abstract class Aoc<I>(
         val recorded = AocFiles.readAnswers(year, day)[part]
         if (recorded != null) {
             return Result.success(
-                if (recorded == value.toString()) {
+                if (recorded == value) {
                     SubmissionOutcome.Correct("part ${part.level} was already solved — nothing was submitted")
                 } else {
                     SubmissionOutcome.Incorrect("part ${part.level} was already solved with \"$recorded\"")
