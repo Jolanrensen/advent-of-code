@@ -2,6 +2,7 @@ plugins {
     with(conventions.plugins.aocbuild) {
         alias(kotlin.jvm)
         alias(ktlint)
+        alias(power.assert)
     }
     alias(libs.plugins.kotlin.dataframe)
 
