@@ -54,17 +54,17 @@ package nl.jolanrensen.aoc.year2026.day13
 
 import nl.jolanrensen.aoc.Aoc
 
-object Day13 : Aoc<Any>(year = 2026, day = 13) {
+object Day13 : Aoc<I>(year = 2026, day = 13) {
 
-    override fun parseInputData(input: String): Any {
+    override fun parseInputData(input: String): I {
         TODO("Not yet implemented")
     }
 
-    override fun part1Solution(input: Any): Any {
+    override fun part1Solution(input: I): String {
         TODO("Not yet implemented")
     }
 
-    override fun part2Solution(input: Any): Any {
+    override fun part2Solution(input: I): String {
         TODO("Not yet implemented")
     }
 }

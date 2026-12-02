@@ -20,13 +20,13 @@ object Day01 : AocStringInput(year = 2025, day = 1) {
      * The safe turns out to be a decoy: the password is the number of rotations that leave the
      * dial pointing at 0.
      */
-    override fun part1Solution(input: String): Any = countRotationsEndingAtZero(input)
+    override fun part1Solution(input: String): String = countRotationsEndingAtZero(input).toString()
 
     /**
      * Now every single click counts, also in the middle of a rotation — and rotations can wrap
      * around the dial many times, so `R1000` from 50 points at 0 ten times.
      */
-    override fun part2Solution(input: String): Any = countClicksPointingAtZero(input)
+    override fun part2Solution(input: String): String = countClicksPointingAtZero(input).toString()
 }
 
 private const val DIAL_SIZE = 100

@@ -8,11 +8,11 @@ object Day04 : Aoc<Any>(year = 2026, day = 4) {
         TODO("Not yet implemented")
     }
 
-    override fun part1Solution(input: Any): Any {
+    override fun part1Solution(input: Any): String {
         TODO("Not yet implemented")
     }
 
-    override fun part2Solution(input: Any): Any {
+    override fun part2Solution(input: Any): String {
         TODO("Not yet implemented")
     }
 }

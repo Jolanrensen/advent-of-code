@@ -59,10 +59,10 @@ public abstract class Aoc<I>(
     public abstract fun parseInputData(input: String): I
 
     /** Solves [Part.ONE] of the puzzle for the [parsed][parseInputData] [input]. */
-    public abstract fun part1Solution(input: I): Any
+    public abstract fun part1Solution(input: I): String
 
     /** Solves [Part.TWO] of the puzzle for the [parsed][parseInputData] [input]. */
-    public abstract fun part2Solution(input: I): Any
+    public abstract fun part2Solution(input: I): String
 
     /**
      * The raw puzzle input: served from `inputs/<year>/day<DD>.txt` when cached, fetched from
@@ -90,7 +90,7 @@ public abstract class Aoc<I>(
      *
      * @return the computed answer
      */
-    public suspend fun runPart1Solution(): Any = runSolution(Part.ONE)
+    public suspend fun runPart1Solution(): String = runSolution(Part.ONE)
 
     /**
      * Runs [Part.TWO] of this puzzle for the real puzzle input as a timed dry run: fetches the
@@ -99,7 +99,7 @@ public abstract class Aoc<I>(
      *
      * @return the computed answer
      */
-    public suspend fun runPart2Solution(): Any = runSolution(Part.TWO)
+    public suspend fun runPart2Solution(): String = runSolution(Part.TWO)
 
     /**
      * Runs [part] of this puzzle for the real puzzle input as a timed dry run: fetches the
@@ -109,7 +109,7 @@ public abstract class Aoc<I>(
      *
      * @return the computed answer
      */
-    public suspend fun runSolution(part: Part): Any {
+    public suspend fun runSolution(part: Part): String {
         val input = fetchRawInputData()
         val parsedInput = parseInputData(input)
 
@@ -215,7 +215,7 @@ public abstract class Aoc<I>(
 
     private var inMemoryInput: String? = null
 
-    private fun solve(part: Part, input: I): Any =
+    private fun solve(part: Part, input: I) =
         when (part) {
             Part.ONE -> part1Solution(input)
             Part.TWO -> part2Solution(input)
