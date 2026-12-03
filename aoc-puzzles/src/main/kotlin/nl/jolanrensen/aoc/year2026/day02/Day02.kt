@@ -1,10 +1,6 @@
-@file:OptIn(ExperimentalPowerAssert::class)
-
 package nl.jolanrensen.aoc.year2026.day02
 
 import nl.jolanrensen.aoc.Aoc
-import kotlin.powerassert.ExperimentalPowerAssert
-import kotlin.powerassert.PowerAssert
 
 typealias Program = List<WaypointColor>
 
@@ -63,19 +59,8 @@ enum class WaypointColor(val letter: Char) {
 
 suspend fun main(): Unit =
     with(Day02) {
-        // add the '-ea' VM option to run assert checks with Kotlin PowerAssert
-        assert(part1Solution(parseInputData("obbvb")) == "16")
-        assert(part1Solution(parseInputData("roygbv")) == "11")
-        assert(part1Solution(parseInputData("vbgyor")) == "30")
-        assert(part1Solution(parseInputData("vvvvvv")) == "35")
-
         println(runPart1Solution())
 //        submitPart1Solution()
-
-        assert(part2Solution(parseInputData("rybryb")) == "32")
-        assert(part2Solution(parseInputData("vrvbvg")) == "33")
-        assert(part2Solution(parseInputData("groovyyoyo")) == "55")
-        assert(part2Solution(parseInputData("roygbvroygbvroygbv")) == "103")
 
         println(runPart2Solution())
 //        submitPart2Solution()

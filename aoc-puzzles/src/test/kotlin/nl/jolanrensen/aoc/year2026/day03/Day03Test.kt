@@ -1,6 +1,7 @@
 package nl.jolanrensen.aoc.year2026.day03
 
 import nl.jolanrensen.aoc.year2026.AocTest
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class Day03Test : AocTest(Day03) {
