@@ -7,6 +7,21 @@ import kotlin.test.Test
 class Day04Test : AocTest(Day04) {
 
     @Test
+    fun `test parsing`() {
+        val input =
+            """
+            rgbrgbrgbr
+            ?rv
+            o??v???y
+            ??bg?v??
+            ??b?????
+            ???
+            """.trimIndent()
+
+        Day04.parseInputData(input).joinToString("\n") { it.toString() } shouldBe input
+    }
+
+    @Test
     fun `part 1 example 1`() {
         """
         rgbrgbrgbr
