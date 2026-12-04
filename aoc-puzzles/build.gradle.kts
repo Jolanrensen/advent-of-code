@@ -13,5 +13,7 @@ plugins {
 dependencies {
     implementation(projects.aocFramework)
     implementation(libs.bundles.kotlinxEcosystem)
+    implementation(libs.dataframe)
+    implementation(libs.kodvent)
     testImplementation(kotlin("test"))
 }
