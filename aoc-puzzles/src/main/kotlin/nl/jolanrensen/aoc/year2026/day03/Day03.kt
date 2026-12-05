@@ -15,19 +15,21 @@ class TreeMap(private val map: Array<BooleanArray>) {
     fun getTopLeftTreeIndices(boxSize: Int) =
         (0..<width - boxSize)
             .flatMap { x -> (0..<height - boxSize).map { y -> x to y } }
-            .filter { [x, y] -> get(x, y) }
+            .filter { (x, y) -> get(x, y) }
 
     operator fun get(x: Int, y: Int) = map.getOrNull(y)?.getOrNull(x) == true
+
     operator fun get(treeIndex: Pair<Int, Int>) = get(treeIndex.first, treeIndex.second)
 
-    override fun toString(): String = buildString {
-        for (row in map) {
-            for (cell in row) {
-                append(if (cell) '#' else '.')
+    override fun toString(): String =
+        buildString {
+            for (row in map) {
+                for (cell in row) {
+                    append(if (cell) '#' else '.')
+                }
+                appendLine()
             }
-            appendLine()
-        }
-    }.trimEnd()
+        }.trimEnd()
 }
 
 object Day03 : Aoc<TreeMap>(year = 2026, day = 3) {
@@ -44,7 +46,7 @@ object Day03 : Aoc<TreeMap>(year = 2026, day = 3) {
 
         var count = 0
         for (boxSize in boxSizes) {
-            for ([treeX, treeY] in input.getTopLeftTreeIndices(boxSize)) {
+            for ((treeX, treeY) in input.getTopLeftTreeIndices(boxSize)) {
                 if (
                     input[treeX + boxSize, treeY] &&
                     input[treeX, treeY + boxSize] &&
@@ -63,7 +65,7 @@ object Day03 : Aoc<TreeMap>(year = 2026, day = 3) {
 
         var count = 0
         for (boxSize in boxSizes) {
-            for ([treeX, treeY] in input.allIndices) { // could be optimized
+            for ((treeX, treeY) in input.allIndices) { // could be optimized
                 for (rotation in 0..<boxSize) {
                     if (
                         input[treeX + rotation, treeY] &&

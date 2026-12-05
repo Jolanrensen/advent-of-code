@@ -33,7 +33,6 @@ object Day01 : Aoc<DataColumn<Int>>(year = 2026, day = 1) {
         input
             .valueCounts(ascending = true).get { "id"<Int>() }
             .take(3)
-
 }
 
 suspend fun main(): Unit =

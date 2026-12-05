@@ -10,8 +10,7 @@ object Day02 : Aoc<Program>(year = 2026, day = 2) {
         while (true) yieldAll(WaypointColor.entries)
     }
 
-    override fun parseInputData(input: String): Program =
-        input.trim().map { WaypointColor.of(it) }
+    override fun parseInputData(input: String): Program = input.trim().map { WaypointColor.of(it) }
 
     override fun part1Solution(input: Program): String = distanceTraveled(input).toString()
 
@@ -26,7 +25,7 @@ object Day02 : Aoc<Program>(year = 2026, day = 2) {
                     // Else, the max distance to travel is simply the reversed order in the sequence of colors
                     WaypointColor.entries.indexOf(it)
                 }
-            }
+            },
         ).toString()
 
     private fun distanceTraveled(input: Program): Int {
@@ -50,7 +49,8 @@ enum class WaypointColor(val letter: Char) {
     YELLOW('y'),
     GREEN('g'),
     BLUE('b'),
-    VIOLET('v');
+    VIOLET('v'),
+    ;
 
     companion object {
         fun of(letter: Char): WaypointColor = entries.single { it.letter == letter }
@@ -65,4 +65,3 @@ suspend fun main(): Unit =
         println(runPart2Solution())
 //        submitPart2Solution()
     }
-
