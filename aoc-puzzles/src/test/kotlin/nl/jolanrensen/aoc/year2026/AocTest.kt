@@ -12,5 +12,4 @@ abstract class AocTest(val day: Aoc<*>) {
     @Suppress("UNCHECKED_CAST")
     protected fun assertPart2(input: String, expected: Int) =
         assertEquals(expected.toString(), (day as Aoc<Any?>).part2Solution(day.parseInputData(input)))
-
 }
