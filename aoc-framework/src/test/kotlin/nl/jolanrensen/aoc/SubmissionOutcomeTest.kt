@@ -1,8 +1,8 @@
 package nl.jolanrensen.aoc
 
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
 
 class SubmissionOutcomeTest {
@@ -16,10 +16,8 @@ class SubmissionOutcomeTest {
             </main>
             """.trimIndent()
 
-        val outcome = parseSubmissionOutcome(html)
-
-        assertIs<SubmissionOutcome.Correct>(outcome)
-        assertEquals("That's the right answer! You might be the 42nd person to solve this puzzle.", outcome.message)
+        val outcome = parseSubmissionOutcome(html).shouldBeInstanceOf<SubmissionOutcome.Correct>()
+        outcome.message shouldBe "That's the right answer! You might be the 42nd person to solve this puzzle."
     }
 
     @Test
@@ -27,9 +25,7 @@ class SubmissionOutcomeTest {
         val html =
             """<article><p>That&#39;s not the right answer. If you&#39;re stuck, make sure you read the tips carefully.</p></article>"""
 
-        val outcome = parseSubmissionOutcome(html)
-
-        assertIs<SubmissionOutcome.Incorrect>(outcome)
+        parseSubmissionOutcome(html).shouldBeInstanceOf<SubmissionOutcome.Incorrect>()
     }
 
     @Test
@@ -37,19 +33,15 @@ class SubmissionOutcomeTest {
         val html =
             """<article><p>You gave an answer too recently; you need to wait another 42 seconds before answering again.</p></article>"""
 
-        val outcome = parseSubmissionOutcome(html)
-
-        val tooSoon = assertIs<SubmissionOutcome.TooSoon>(outcome)
-        assertEquals(42.seconds, tooSoon.wait)
+        val tooSoon = parseSubmissionOutcome(html).shouldBeInstanceOf<SubmissionOutcome.TooSoon>()
+        tooSoon.wait shouldBe 42.seconds
     }
 
     @Test
     fun `falls back to Unexpected for replies it does not recognize`() {
         val html = """<article><p>You have already completed this puzzle.</p></article>"""
 
-        val outcome = parseSubmissionOutcome(html)
-
-        assertIs<SubmissionOutcome.Unexpected>(outcome)
-        assertEquals("You have already completed this puzzle.", outcome.message)
+        val outcome = parseSubmissionOutcome(html).shouldBeInstanceOf<SubmissionOutcome.Unexpected>()
+        outcome.message shouldBe "You have already completed this puzzle."
     }
 }

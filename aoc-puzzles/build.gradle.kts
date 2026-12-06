@@ -2,7 +2,7 @@ plugins {
     with(conventions.plugins.aocbuild) {
         alias(kotlin.jvm)
         alias(ktlint)
-        alias(power.assert)
+        alias(kotest)
     }
     alias(libs.plugins.kotlin.dataframe)
 
@@ -16,4 +16,5 @@ dependencies {
     implementation(libs.dataframe)
     implementation(libs.kodvent)
     testImplementation(kotlin("test"))
+    testImplementation(libs.kotest.assertions.core)
 }

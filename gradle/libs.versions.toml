@@ -12,6 +12,7 @@ ktlint = "1.8.0"
 dataframe = "1.0.0"
 kodvent = "0.4.2"
 immutable-collections = "0.5.2"
+kotest = "6.2.7"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -21,6 +22,7 @@ kotlinxCoroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", 
 dataframe = { module = "org.jetbrains.kotlinx:dataframe", version.ref = "dataframe" }
 kodvent = { module = "io.github.dmitrynekrasov:kodvent", version.ref = "kodvent" }
 immutable-collections = { module= "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "immutable-collections" }
+kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 
 # Libraries can be bundled together for easier import
 [bundles]
@@ -32,3 +34,4 @@ kotlinPluginSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", 
 kotlinPluginPowerAssert = { id = "org.jetbrains.kotlin.plugin.power-assert", version.ref = "kotlin" }
 ktlint-gradle = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
 kotlin-dataframe = { id = "org.jetbrains.kotlin.plugin.dataframe", version.ref = "kotlin" }
+kotest = { id = "io.kotest", version.ref = "kotest" }
