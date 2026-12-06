@@ -1,5 +1,6 @@
 package nl.jolanrensen.aoc.year2026.day03
 
+import io.kotest.matchers.shouldBe
 import nl.jolanrensen.aoc.year2026.AocTest
 import kotlin.test.Test
 
@@ -7,89 +8,84 @@ class Day03Test : AocTest(Day03) {
 
     @Test
     fun `test parsing`() {
-        val input = """
-        .#..#
-        .....
-        .....
-        .#..#
-        .....
-        """.trimIndent()
-        assert(Day03.parseInputData(input).toString() == input)
+        val input =
+            """
+            .#..#
+            .....
+            .....
+            .#..#
+            .....
+            """.trimIndent()
+        Day03.parseInputData(input).toString() shouldBe input
     }
 
     @Test
-    fun `part 1 example 1`() = assertPart1(
+    fun `part 1 example 1`() {
         """
         #...#
         .....
         .....
         .....
         #...#
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart1() shouldBe "1"
+    }
 
     @Test
-    fun `part 1 example 2`() = assertPart1(
+    fun `part 1 example 2`() {
         """
         .#..#
         .....
         .....
         .#..#
         .....
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart1() shouldBe "1"
+    }
 
     @Test
-    fun `part 1 example 3`() = assertPart1(
+    fun `part 1 example 3`() {
         """
         .....
         .....
         .##..
         .##..
         .....
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart1() shouldBe "1"
+    }
 
     @Test
-    fun `part 1 example 4`() = assertPart1(
+    fun `part 1 example 4`() {
         """
         #.###
         .##.#
         ##.##
         .#.#.
         .##.#
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart1() shouldBe "1"
+    }
 
     @Test
-    fun `part 1 example 5`() = assertPart1(
+    fun `part 1 example 5`() {
         """
         #..#
         .##.
         .##.
         #..#
-        """.trimIndent(),
-        2,
-    )
+        """.trimIndent().runningPart1() shouldBe "2"
+    }
 
     @Test
-    fun `part 1 example 6`() = assertPart1(
+    fun `part 1 example 6`() {
         """
         #...#
         .....
         ..#.#
         .....
         #.#.#
-        """.trimIndent(),
-        2,
-    )
+        """.trimIndent().runningPart1() shouldBe "2"
+    }
 
     @Test
-    fun `part 1 example 7`() = assertPart1(
+    fun `part 1 example 7`() {
         """
         #...#..
         .......
@@ -98,84 +94,77 @@ class Day03Test : AocTest(Day03) {
         #...#..
         .......
         ..#...#
-        """.trimIndent(),
-        2,
-    )
+        """.trimIndent().runningPart1() shouldBe "2"
+    }
 
     @Test
-    fun `part 1 example 8`() = assertPart1(
+    fun `part 1 example 8`() {
         """
         .##..
         .##.#
         .....
         #.##.
         ..##.
-        """.trimIndent(),
-        2,
-    )
+        """.trimIndent().runningPart1() shouldBe "2"
+    }
 
     @Test
-    fun `part 1 example 9`() = assertPart1(
+    fun `part 1 example 9`() {
         """
         #.#.#
         .....
         #.#.#
         .....
         #.#.#
-        """.trimIndent(),
-        5,
-    )
+        """.trimIndent().runningPart1() shouldBe "5"
+    }
 
     @Test
-    fun `part 1 example 10`() = assertPart1(
+    fun `part 1 example 10`() {
         """
         #####
         #####
         #####
         #####
         #####
-        """.trimIndent(),
-        30,
-    )
+        """.trimIndent().runningPart1() shouldBe "30"
+    }
 
     @Test
-    fun `part 2 example 1`() = assertPart2(
+    fun `part 2 example 1`() {
         """
         #...#
         .....
         .....
         .....
         #...#
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart2() shouldBe "1"
+    }
 
     @Test
-    fun `part 2 example 2`() = assertPart2(
+    fun `part 2 example 2`() {
         """
         .#...
         ....#
         .....
         #....
         ...#.
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart2() shouldBe "1"
+    }
 
     @Test
-    fun `part 2 example 3`() = assertPart2(
+    fun `part 2 example 3`() {
         """
         ..#..
         .....
         #...#
         .....
         ..#..
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart2() shouldBe "1"
+    }
 
     @Test
-    fun `part 2 example 4`() = assertPart2(
+    fun `part 2 example 4`() {
         """
         ....#..
         .......
@@ -184,12 +173,11 @@ class Day03Test : AocTest(Day03) {
         ......#
         .......
         ..#....
-        """.trimIndent(),
-        1,
-    )
+        """.trimIndent().runningPart2() shouldBe "1"
+    }
 
     @Test
-    fun `part 2 example 5`() = assertPart2(
+    fun `part 2 example 5`() {
         """
         #..#..#
         .......
@@ -198,12 +186,11 @@ class Day03Test : AocTest(Day03) {
         .......
         .......
         #..#..#
-        """.trimIndent(),
-        6,
-    )
+        """.trimIndent().runningPart2() shouldBe "6"
+    }
 
     @Test
-    fun `part 2 example 6`() = assertPart2(
+    fun `part 2 example 6`() {
         """
         ..#....
         ....#..
@@ -212,24 +199,22 @@ class Day03Test : AocTest(Day03) {
         #....#.
         ..#....
         ....#..
-        """.trimIndent(),
-        6,
-    )
+        """.trimIndent().runningPart2() shouldBe "6"
+    }
 
     @Test
-    fun `part 2 example 7`() = assertPart2(
+    fun `part 2 example 7`() {
         """
         #.###
         .##.#
         ##.##
         .#.#.
         .##.#
-        """.trimIndent(),
-        5,
-    )
+        """.trimIndent().runningPart2() shouldBe "5"
+    }
 
     @Test
-    fun `part 2 example 8`() = assertPart2(
+    fun `part 2 example 8`() {
         """
         #######
         #######
@@ -238,7 +223,6 @@ class Day03Test : AocTest(Day03) {
         #######
         #######
         #######
-        """.trimIndent(),
-        196,
-    )
+        """.trimIndent().runningPart2() shouldBe "196"
+    }
 }
