@@ -7,7 +7,7 @@ import kotlin.test.Test
 class Day01Test : AocTest(Day01) {
 
     @Test
-    fun `part 1 example 1`() = assertPart1(
+    fun `part 1 example 1`() {
         """
         57
         57
@@ -30,12 +30,11 @@ class Day01Test : AocTest(Day01) {
         43
         43
         76
-        """.trimIndent(),
-        186276,
-    )
+        """.trimIndent().runningPart1() shouldBe "186276"
+    }
 
     @Test
-    fun `part 2 example 1`() = assertPart2(
+    fun `part 2 example 1`() {
         """
         57
         57
@@ -58,7 +57,6 @@ class Day01Test : AocTest(Day01) {
         43
         43
         76
-        """.trimIndent(),
-        193050,
-    )
+        """.trimIndent().runningPart2() shouldBe "193050"
+    }
 }
