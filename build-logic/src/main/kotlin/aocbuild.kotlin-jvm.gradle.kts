@@ -8,6 +8,10 @@ plugins {
 kotlin {
     // Use a specific Java version to make it easier to work in different environments.
     jvmToolchain(25)
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xfull-value-classes")
+    }
 }
 
 tasks.withType<Test>().configureEach {
@@ -19,7 +23,7 @@ tasks.withType<Test>().configureEach {
         events(
             TestLogEvent.FAILED,
             TestLogEvent.PASSED,
-            TestLogEvent.SKIPPED
+            TestLogEvent.SKIPPED,
         )
     }
 }

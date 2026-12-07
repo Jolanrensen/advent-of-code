@@ -13,6 +13,7 @@ dataframe = "1.0.0"
 kodvent = "0.4.2"
 immutable-collections = "0.5.2"
 kotest = "6.2.7"
+multik = "0.3.1"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -23,6 +24,7 @@ dataframe = { module = "org.jetbrains.kotlinx:dataframe", version.ref = "datafra
 kodvent = { module = "io.github.dmitrynekrasov:kodvent", version.ref = "kodvent" }
 immutable-collections = { module= "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "immutable-collections" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
+multik = { module = "org.jetbrains.kotlinx:multik-default", version.ref = "multik" }
 
 # Libraries can be bundled together for easier import
 [bundles]

@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.bundles.kotlinxEcosystem)
     implementation(libs.dataframe)
     implementation(libs.kodvent)
+    implementation(libs.multik)
     testImplementation(kotlin("test"))
     testImplementation(libs.kotest.assertions.core)
 }
