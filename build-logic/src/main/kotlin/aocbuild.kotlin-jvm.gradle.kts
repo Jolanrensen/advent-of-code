@@ -11,6 +11,7 @@ kotlin {
 
     compilerOptions {
         freeCompilerArgs.add("-Xfull-value-classes")
+        freeCompilerArgs.add("-Xexplicit-context-arguments")
     }
 }
 

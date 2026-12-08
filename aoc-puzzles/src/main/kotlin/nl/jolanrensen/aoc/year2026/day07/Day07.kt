@@ -4,6 +4,7 @@ import kodvent.grid.Position
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import nl.jolanrensen.aoc.Aoc
+import nl.jolanrensen.aoc.year2026.day07.Instruction.Companion.expanded
 import kotlin.also
 import kotlin.math.abs
 
@@ -56,6 +57,14 @@ sealed class Instruction(open val key: String) {
         }
     }
 
+    data class Custom(
+        override val key: String,
+        val func: context(Instructions, PersistentSet<Instruction>) () -> Position?,
+    ) : Instruction(key) {
+        context(instructions: Instructions, _: PersistentSet<Instruction>)
+        override fun getOrNull(): Position? = func()
+    }
+
     companion object {
         fun parse(text: String): Instruction {
             val key = text.substringBefore(' ')
@@ -85,38 +94,105 @@ sealed class Instruction(open val key: String) {
             }
         }
 
-        fun parseWithExtras(text: String): List<Instruction> =
-            when (val instruction = parse(text)) {
-                is Exact, is Between2 -> listOf(instruction)
+        fun Set<Instruction>.expanded(): Set<Instruction> {
+            val expandedInstructions = this.toMutableSet()
 
-                is Relative -> buildList {
-                    this += instruction
-                    // add the inverse too
-                    this += Relative(
-                        key = instruction.fromOtherKey,
-                        offset = instruction.offset.times(-1),
-                        fromOtherKey = instruction.key,
-                    )
-                }
+            // add inverses and other forms of Relative and Between
+            for (instruction in this) {
+                when (instruction) {
+                    is Relative -> {
+                        // add the inverse too
+                        expandedInstructions += Relative(
+                            key = instruction.fromOtherKey,
+                            offset = instruction.offset.times(-1),
+                            fromOtherKey = instruction.key,
+                        )
+                    }
 
-                is Between -> buildList {
-                    // we know [firstKey] <-> [key] <-> [secondKey] (and thus [key] = ([firstKey] + [secondKey]) / 2)
-                    this += instruction
-                    // so also [secondKey] = [key] + ([key] - [firstKey])
-                    val key = instruction.key
-                    val firstKey = instruction.firstKey
-                    val secondKey = instruction.secondKey
+                    is Between -> {
+                        // we know [firstKey] <-> [key] <-> [secondKey] (and thus [key] = ([firstKey] + [secondKey]) / 2)
+                        // so also [secondKey] = [key] + ([key] - [firstKey])
+                        val key = instruction.key
+                        val firstKey = instruction.firstKey
+                        val secondKey = instruction.secondKey
 
-                    this += Between2(secondKey, key, firstKey)
+                        expandedInstructions += Between2(secondKey, key, firstKey)
 
-                    // and [firstKey] = [key] - ([secondKey] - [key])
-                    this += Between2(firstKey, key, secondKey)
+                        // and [firstKey] = [key] - ([secondKey] - [key])
+                        expandedInstructions += Between2(firstKey, key, secondKey)
+                    }
+
+                    else -> Unit
                 }
             }
+
+            // other ways to solve "in between"
+            //     A is at 0,0
+            //     B is +2,0 from C
+            //     A is between B and C
+            // can be solved like:
+            //     A = x
+            //     B = C + y
+            //     A = (B + C) / 2
+            //     C = x + 2y
+            //
+            //     B = x + 3y
+            // additionally:
+            //     A is at 0,0
+            //     C is -2,0 from B
+            //     A is between B and C
+            // can be solved like:
+            //     A = x
+            //     C = B + y
+            //     A = (C + B) / 2
+            //     B = x + 2y
+            //
+            //     C = x + 3y
+
+            for (instruction in expandedInstructions) {
+                // A is between B and C
+                if (instruction is Between) {
+                    val a = instruction.key
+                    val b = instruction.firstKey
+                    val c = instruction.secondKey
+
+                    // find A is at x
+                    val xPos = expandedInstructions
+                        .filterIsInstance<Exact>()
+                        .find { it.key == a }
+                        ?.coordinates
+                        ?: continue
+
+                    // find B is y from C
+                    val yPos1 = expandedInstructions
+                        .filterIsInstance<Relative>()
+                        .find { it.key == b && it.fromOtherKey == c }
+                        ?.offset
+                    if (yPos1 != null) {
+                        expandedInstructions += Exact(c, xPos + (yPos1 * 2))
+                        expandedInstructions += Exact(b, xPos + (yPos1 * 3))
+                    }
+
+                    // find C is z from B
+                    val yPos2 = expandedInstructions
+                        .filterIsInstance<Relative>()
+                        .find { it.key == c && it.fromOtherKey == b }
+                        ?.offset
+                    if (yPos2 != null) {
+                        expandedInstructions += Exact(b, xPos + (yPos2 * 2))
+                        expandedInstructions += Exact(c, xPos + (yPos2 * 3))
+                    }
+                }
+            }
+
+            return expandedInstructions
+        }
     }
 }
 
 fun abs(position: Position) = Position(abs(position.x), abs(position.y))
+
+operator fun Position.div(factor: Int): Position = Position(x / factor, y / factor)
 
 class Instructions(val instructions: Map<String, List<Instruction>>) {
 
@@ -142,15 +218,18 @@ class Instructions(val instructions: Map<String, List<Instruction>>) {
     }
 }
 
-operator fun Instructions.get(key: String): Position? = context(persistentSetOf<Instruction>()) { get(key) }
+operator fun Instructions.get(key: String): Position? =
+    context(persistentSetOf<Instruction>()) {
+        get(key)
+    }
 
 object Day07 : Aoc<Instructions>(year = 2026, day = 7) {
 
     override fun parseInputData(input: String): Instructions =
         input.trim()
             .lines()
-//            .map { Instruction.parse(it) } // pt1
-            .flatMap { Instruction.parseWithExtras(it) } // pt2
+            .mapTo(mutableSetOf()) { Instruction.parse(it) }
+            .expanded() // pt2
             .groupBy { it.key }
             .let { Instructions(it) }
 
