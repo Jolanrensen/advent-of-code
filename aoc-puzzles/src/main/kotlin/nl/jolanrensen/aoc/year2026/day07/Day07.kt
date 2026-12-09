@@ -4,9 +4,11 @@ import kodvent.grid.Position
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
 import nl.jolanrensen.aoc.Aoc
-import nl.jolanrensen.aoc.year2026.day07.Instruction.Companion.expanded
+import org.ojalgo.matrix.MatrixR064
 import kotlin.also
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.to
 
 sealed class Instruction(open val key: String) {
 
@@ -17,8 +19,6 @@ sealed class Instruction(open val key: String) {
     operator fun invoke(): Position? =
         if (this in previousInstructions) {
             null
-//        } else if (previousInstructions.size > 75) {
-//            null
         } else {
             context(previousInstructions.adding(this)) {
                 getOrNull()
@@ -94,6 +94,7 @@ sealed class Instruction(open val key: String) {
             }
         }
 
+        // this took me nowhere...
         fun Set<Instruction>.expanded(): Set<Instruction> {
             val expandedInstructions = this.toMutableSet()
 
@@ -210,9 +211,9 @@ class Instructions(val instructions: Map<String, List<Instruction>>) {
             ?.singleOrNull()
 
         if (new != null && key !in cache) {
-            println("new key: $key")
+//            println("new key: $key")
             cache[key] = new
-            println("Cache increased to ${cache.size}: $cache")
+//            println("Cache increased to ${cache.size}: $cache")
         }
         return new
     }
@@ -229,7 +230,17 @@ object Day07 : Aoc<Instructions>(year = 2026, day = 7) {
         input.trim()
             .lines()
             .mapTo(mutableSetOf()) { Instruction.parse(it) }
-            .expanded() // pt2
+//            .onEach {
+//                println(
+//                    when (it) {
+//                        is Instruction.Exact -> "${it.key} = (${it.coordinates.x},${it.coordinates.y})"
+//                        is Instruction.Relative -> "${it.key} = ${it.fromOtherKey} + (${it.offset.x},${it.offset.y})"
+//                        is Instruction.Between -> "${it.key} = (${it.firstKey} + ${it.secondKey}) / 2"
+//                        else -> error("")
+//                    },
+//                )
+//            }
+//            .expanded() // pt2
             .groupBy { it.key }
             .let { Instructions(it) }
 
@@ -238,25 +249,85 @@ object Day07 : Aoc<Instructions>(year = 2026, day = 7) {
         return "$shovelX,$shovelY"
     }
 
-    override fun part2Solution(input: Instructions): String {
-//        // We need to find X but it is not a key
-//        // We do know an instruction like "AAA is between BBB and X",
-//        // so we just need to find this AAA and BBB and we're golden
-//        // because we will know BBB <-> AAA <-> X
-//        val instructionWithX = input.instructions.values
-//            .flatten()
-//            .filterIsInstance<Instruction.Between>() // this may be another instruction in your puzzle input
-//            .single { it.firstKey == "X" || it.secondKey == "X" }
-//        val otherKey = listOf(instructionWithX.firstKey, instructionWithX.secondKey).single { it != "X" }
-//        val otherLocation = input[otherKey]!!
-//        val keyLocation = input[instructionWithX.key]!!
-//        val distance = otherLocation - keyLocation
-//        val xLocation = keyLocation + distance
-//
-//        return "${xLocation.x},${xLocation.y}"
+    private data class LinearRow(val coefficients: Map<String, Double>, val x: Double, val y: Double)
 
-        val (shovelX, shovelY) = input["X"]!!
-        return "$shovelX,$shovelY"
+    override fun part2Solution(input: Instructions): String {
+        val goal = "X"
+        val allInstructions = input.instructions.values.flatten()
+        val rows = allInstructions.map { instruction ->
+            when (instruction) {
+                is Instruction.Exact -> LinearRow(
+                    coefficients = mapOf(instruction.key to 1.0),
+                    x = instruction.coordinates.x.toDouble(),
+                    y = instruction.coordinates.y.toDouble(),
+                )
+
+                is Instruction.Relative -> LinearRow(
+                    // key - fromOtherKey = offset
+                    coefficients = mapOf(
+                        instruction.key to 1.0,
+                        instruction.fromOtherKey to -1.0,
+                    ),
+                    x = instruction.offset.x.toDouble(),
+                    y = instruction.offset.y.toDouble(),
+                )
+
+                is Instruction.Between -> LinearRow(
+                    // key = (firstKey + secondKey) / 2  =>  2*key - firstKey - secondKey = 0
+                    coefficients = mapOf(
+                        instruction.key to 2.0,
+                        instruction.firstKey to -1.0,
+                        instruction.secondKey to -1.0,
+                    ),
+                    x = 0.0,
+                    y = 0.0,
+                )
+
+                else -> error("")
+            }
+        }
+
+        val keys = buildSet {
+            for (instruction in allInstructions) {
+                add(instruction.key)
+                when (instruction) {
+                    is Instruction.Exact -> Unit
+
+                    is Instruction.Relative -> add(instruction.fromOtherKey)
+
+                    is Instruction.Between -> {
+                        add(instruction.firstKey)
+                        add(instruction.secondKey)
+                    }
+
+                    else -> Unit
+                }
+            }
+        }.toList()
+
+        val keyIndex = keys.withIndex().associate { (i, key) -> key to i }
+        val numRows = rows.size.toLong()
+        val numCols = keys.size.toLong()
+
+        val mBuilder = MatrixR064.FACTORY.newDenseBuilder(numRows, numCols)
+        val bBuilder = MatrixR064.FACTORY.newDenseBuilder(numRows, 2)
+
+        rows.forEachIndexed { r, row ->
+            for ((k, coeff) in row.coefficients) {
+                mBuilder.set(r, keyIndex[k]!!, coeff)
+            }
+            bBuilder.set(r, 0, row.x)
+            bBuilder.set(r, 1, row.y)
+        }
+
+        val solution = mBuilder.build().solve(bBuilder.build())
+
+        val (resX, resY) = Position(
+            solution.doubleValue(keyIndex[goal]!!, 0).roundToInt(),
+            solution.doubleValue(keyIndex[goal]!!, 1).roundToInt(),
+        )
+
+        return "$resX,$resY"
     }
 }
 
@@ -264,8 +335,9 @@ suspend fun main(): Unit =
     with(Day07) {
 //        awaitUnlocked()
 //        openInBrowser()
-//        println(runPart1Solution())
+        println(runPart1Solution())
 //        submitPart1Solution()
 
         println(runPart2Solution())
+//        submitPart2Solution()
     }

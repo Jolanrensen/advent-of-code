@@ -14,6 +14,7 @@ kodvent = "0.4.2"
 immutable-collections = "0.5.2"
 kotest = "6.2.7"
 multik = "0.3.1"
+ojalgo = "58.0.0"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -25,6 +26,7 @@ kodvent = { module = "io.github.dmitrynekrasov:kodvent", version.ref = "kodvent"
 immutable-collections = { module= "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "immutable-collections" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 multik = { module = "org.jetbrains.kotlinx:multik-default", version.ref = "multik" }
+ojalgo = { module = "org.ojalgo:ojalgo", version.ref = "ojalgo" }
 
 # Libraries can be bundled together for easier import
 [bundles]

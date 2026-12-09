@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.dataframe)
     implementation(libs.kodvent)
     implementation(libs.multik)
+    implementation(libs.ojalgo)
     testImplementation(kotlin("test"))
     testImplementation(libs.kotest.assertions.core)
 }
