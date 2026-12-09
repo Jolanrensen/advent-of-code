@@ -15,7 +15,7 @@ enum class Tile(
     val timeToPrint: Int,
     val directions: Set<Direction>,
 ) {
-    OBSTRUCTION('#', '▦', 0, emptySet()),
+    OBSTRUCTION('#', '#', 0, emptySet()),
     DAMAGED_TRACE('.', '⋅', 0, emptySet()),
     VERTICAL('|', '│', 2, setOf(Direction.UP, Direction.DOWN)),
     HORIZONTAL('-', '─', 3, setOf(Direction.LEFT, Direction.RIGHT)),
@@ -42,9 +42,11 @@ object Day09 : Aoc<Grid<Tile>>(year = 2026, day = 9) {
             .also { println(it.map { it.inputChar }) }
             .timeToPrint().toString()
 
-    override fun part2Solution(input: Grid<Tile>): String {
-        TODO("Not yet implemented")
-    }
+    override fun part2Solution(input: Grid<Tile>): String =
+        input
+            .repaired()
+            .also { println(it.map { it.inputChar }) }
+            .timeToPrint().toString()
 }
 
 fun Grid<Tile>.display() = println(map { it.prettyChar.toString() })
@@ -112,10 +114,107 @@ fun Position.left() = Position(x - 1, y)
 
 fun Position.down() = Position(x, y + 1)
 
+// pt2
+
+/**
+ * Returns the size of the loop that starts at the given position, or null if the loop is not closed.
+ */
+fun loopSizeOrNull(startingPosition: Position, grid: Grid<Tile>): Long? {
+    require(grid[startingPosition] !in setOf(Tile.DAMAGED_TRACE, Tile.OBSTRUCTION))
+    var tile = grid[startingPosition]
+    var pos = startingPosition
+    var previousDirection = null as Direction?
+    var loopSize = 1L
+    while (true) {
+        if (tile == Tile.DAMAGED_TRACE) return null
+        val newDirection =
+            if (previousDirection == null) {
+                tile.directions.first()
+            } else {
+                (tile.directions - previousDirection.opposite).singleOrNull() ?: return null
+            }
+
+        previousDirection = newDirection
+        pos += newDirection
+        if (pos == startingPosition) {
+            return loopSize
+        }
+        tile = grid[pos]
+        loopSize++
+    }
+}
+
+fun Grid<Tile>.repaired(): Grid<Tile> {
+    val mutableGrid = this.toMutableGrid()
+    val positions = mutableGrid.positions
+    val tiles = Tile.entries.filter { it !in setOf(Tile.DAMAGED_TRACE, Tile.OBSTRUCTION) }
+
+    val numberOfDamagedTiles = tiles.count { it == Tile.DAMAGED_TRACE }.toLong()
+
+    fun recurse(posIndex: Int): Boolean {
+        if (posIndex == positions.size) {
+            return true
+        }
+
+        val pos = positions[posIndex]
+        if (mutableGrid[pos] != Tile.DAMAGED_TRACE) {
+            return recurse(posIndex + 1)
+        }
+        for (tile in tiles) {
+            val tileIsAllowed = tile.directions.all {
+                pos.canConnect(it, mutableGrid) != false
+            }
+            if (!tileIsAllowed) continue
+
+            mutableGrid[pos] = tile
+            val loopSize = loopSizeOrNull(pos, mutableGrid)
+            if (loopSize != null) {
+                if (loopSize >= numberOfDamagedTiles) {
+                    return true
+                }
+                mutableGrid[pos] = Tile.DAMAGED_TRACE
+                return false
+            }
+            if (recurse(posIndex + 1)) return true
+            mutableGrid[pos] = Tile.DAMAGED_TRACE
+        }
+
+        return false
+    }
+
+    recurse(0)
+
+    return mutableGrid
+}
+
 suspend fun main(): Unit =
     with(Day09) {
 //        awaitUnlocked()
-        openInBrowser()
+//        openInBrowser()
 //        runPart1Solution()
 //        submitPart1Solution()
+
+        val input = parseInputData(
+            """
+            F7F-7F7F-.
+            |||FJ||L7|
+            ||||FJL-J|
+            |LJLJF---J
+            L--7#L---7
+            F--JF-7F7|
+            |F7#L7||||
+            |||F7|LJLJ
+            |||||L---7
+            LJLJL----J
+            """.trimIndent(),
+        )
+
+        input.display()
+
+        println(
+            loopSizeOrNull(
+                Position(0, 0),
+                input,
+            ),
+        )
     }

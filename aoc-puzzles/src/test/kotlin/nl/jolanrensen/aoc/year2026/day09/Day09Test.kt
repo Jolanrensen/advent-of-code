@@ -2,7 +2,6 @@ package nl.jolanrensen.aoc.year2026.day09
 
 import io.kotest.matchers.shouldBe
 import nl.jolanrensen.aoc.year2026.AocTest
-import kotlin.test.Ignore
 import kotlin.test.Test
 
 class Day09Test : AocTest(Day09) {
@@ -140,11 +139,91 @@ class Day09Test : AocTest(Day09) {
         """.trimIndent().runningPart1() shouldBe "60060"
     }
 
-    @Ignore // part 2 not unlocked yet - fill in the example input and answer once known
     @Test
     fun `part 2 example 1`() {
-        // TODO: replace with the part 2 example from the puzzle description
+        // From the puzzle description. The part 1 deduction leaves off at:
+        //
+        // F-7#F7
+        // L.....
+        // F..JF.
+        // L..7..
+        // F.....
+        // L-J#LJ
+        //
+        // With the requirement that all traces form a single connected
+        // circuit, the board is fully repaired as:
+        //
+        // F-7#F7
+        // L7|FJ|
+        // FJLJFJ
+        // L7F7L7
+        // FJ|L7|
+        // L-J#LJ
+        //
+        // taking 662985 microseconds to print.
         """
-        """.trimIndent().runningPart2() shouldBe "TODO"
+        ...#..
+        ......
+        F...F.
+        L..7..
+        ......
+        ...#..
+        """.trimIndent().runningPart2() shouldBe "662985"
+    }
+
+    @Test
+    fun `part 2 example 2`() {
+        // The larger example board from part 1, fully repaired:
+        //
+        // F7F-7F7F-7
+        // |||FJ||L7|
+        // ||||FJL-J|
+        // |LJLJF---J
+        // L--7#L---7
+        // F--JF-7F7|
+        // |F7#L7||||
+        // |||F7|LJLJ
+        // |||||L---7
+        // LJLJL----J
+        //
+        // taking 2663193 microseconds to print.
+        """
+        ..........
+        .|.F..|...
+        ..|....-..
+        ...L.F-..J
+        L...#...-.
+        .....-...|
+        ..7#L..|..
+        |.........
+        ..||..-.-.
+        ..........
+        """.trimIndent().runningPart2() shouldBe "2663193"
+    }
+
+    @Test
+    fun `part 2 handcrafted - fully damaged 2x3 board`() {
+        // In part 1 only the corners are forced here: the top middle tile can
+        // be a 7 or a -, and the bottom middle tile can be a J or a -.
+        //
+        // However, the top middle tile being a 7 forces the bottom middle to
+        // be a J (each accepting the others' connection from above/below),
+        // which would leave the 7 and J in the right column with only each
+        // other to connect to - a second, disconnected circuit.
+        //
+        // So the single connected circuit can only be the border loop:
+        //
+        // F-7    5 * 1 = 5
+        // L-J    3 * 1001 = 3003
+        //        7 * 2001 = 14007
+        //        11 * 2 = 22
+        //        3 * 1002 = 3006
+        //        13 * 2002 = 26026
+        //
+        // total: 46069
+        """
+        ...
+        ...
+        """.trimIndent().runningPart2() shouldBe "46069"
     }
 }
