@@ -3,16 +3,11 @@ package nl.jolanrensen.aoc.year2026.day10
 import kodvent.graph.bfs
 import kodvent.grid.Direction
 import kodvent.grid.Grid
-import kodvent.grid.MutableGrid
 import kodvent.grid.Position
 import kodvent.grid.map
 import kodvent.grid.toGrid
-import kodvent.grid.toMutableGrid
-import kotlinx.collections.immutable.PersistentList
-import kotlinx.collections.immutable.persistentListOf
 import nl.jolanrensen.aoc.Aoc
-import kotlin.also
-import kotlin.math.ceil
+import java.util.PriorityQueue
 
 enum class Tile(val char: Char) {
     PATH('.'),
@@ -68,16 +63,6 @@ fun Region.distanceFromRobotToShelter(robotStartingPosition: Position): Int {
 
 // pt2
 
-// value class State(val instructions: PersistentList<Direction>, val totalDistanceFromRobotsToShelters: Long) {
-//    val isFinal get() = totalDistanceFromRobotsToShelters == 0L
-// }
-
-inline fun <T> Grid<T>.mutate(block: (MutableGrid<T>) -> Unit): Grid<T> {
-    val mutableGrid = toMutableGrid()
-    block(mutableGrid)
-    return mutableGrid
-}
-
 fun Region.distancesFromShelter(shelterPosition: Position): Map<Position, Int> {
     val distances =
         bfs(shelterPosition) { shelterPos ->
@@ -89,127 +74,61 @@ fun Region.distancesFromShelter(shelterPosition: Position): Map<Position, Int> {
     return distances
 }
 
-inline fun MutableGrid<Tile>.tryMove(robotPos: Position, direction: Direction, startingRegion: Region): Position {
-    val newRobotPos = robotPos + direction
-    if (this.getOrNull(newRobotPos) != Tile.CRYSTAL) {
-        this[newRobotPos] = Tile.ROBOT
-        this[robotPos] = if (startingRegion[robotPos] == Tile.SHELTER) Tile.SHELTER else Tile.PATH
-        return newRobotPos
-    }
-    return robotPos
-}
-
-value class State(val instructions: PersistentList<Direction>, val robotPositions: Set<Position>) {
-    override fun equals(other: Any?): Boolean {
-        // if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-
-        other as State
-
-        if (robotPositions != other.robotPositions) return false
-
-        return true
-    }
-
-    override fun hashCode(): Int = robotPositions.hashCode()
-}
-
 fun totalDistanceFromRobotsToSheltersBroadcastMode(startingRegion: Region): Long {
-    val robots = startingRegion.positionsOf(Tile.ROBOT)
+    val robotPositions = startingRegion.positionsOf(Tile.ROBOT).toSet()
 
-    val mutableGridCache = startingRegion.toMutableGrid()
+    // distance from every cell to its nearest shelter
+    val distancesFromShelters =
+        startingRegion.positionsOf(Tile.SHELTER)
+            .map { startingRegion.distancesFromShelter(it) }
+            .reduce { a, b -> a + b }
 
-    // restores the original afterwards
-    fun <R> withMutableGrid(block: (mutableGrid: MutableGrid<Tile>) -> R): R =
-        try {
-            block(mutableGridCache)
-        } finally {
-            for (position in mutableGridCache.positions) {
-                mutableGridCache[position] = startingRegion[position]
-            }
-        }
+    fun heuristic(robotPositions: Set<Position>): Int = robotPositions.maxOf { distancesFromShelters.getValue(it) }
 
-    val shelterPositions = startingRegion.positionsOf(Tile.SHELTER).toSet()
-    val distancesFromShelters = shelterPositions.map {
-        startingRegion.distancesFromShelter(it)
-    }.reduce { a, b -> a + b }
-
-    val res = aStar(
+    val goalNode = aStar(
         start = AStarNode(
-            state = State(instructions = persistentListOf(), robotPositions = robots.toSet()),
+            state = robotPositions,
             cost = 0,
-            heuristic = robots.maxOf { distancesFromShelters[it]!! },
+            heuristic = heuristic(robotPositions),
             parent = null,
         ),
-        goal = { node -> node.state.robotPositions.all { startingRegion[it] == Tile.SHELTER } },
-    ) { state ->
-        val instructions = state.state.instructions
-
+        goal = { node ->
+            node.state.all { startingRegion[it] == Tile.SHELTER }
+        },
+    ) { node ->
         Direction.entries
             .asSequence()
             .mapNotNull { direction ->
-                withMutableGrid { mutableGrid ->
-                    var anyMoved = false
-                    val previousRobotPositions =
-                        applyInstructions(
-                            instructions = instructions,
-                            robots = robots,
-                            grid = mutableGrid,
-                            startingRegion = startingRegion,
-                        )
-                    val newPositions = buildList {
-                        for (robotPos in previousRobotPositions) {
-                            val newPos = mutableGrid.tryMove(robotPos, direction, startingRegion)
-                            if (newPos != robotPos) anyMoved = true
-                            this.add(newPos)
+                var anyMoved = false
+                val newPositions = buildSet {
+                    for (position in node.state) {
+                        val target = position + direction
+                        val targetTile = startingRegion.getOrNull(target)
+
+                        this += if (targetTile != null && targetTile != Tile.CRYSTAL) {
+                            anyMoved = true
+                            target
+                        } else {
+                            position
                         }
                     }
-
-                    if (anyMoved) {
-                        val newDistances = newPositions.maxOf { distancesFromShelters[it]!! }
-                        AStarNode(
-                            state = State(
-                                instructions = instructions.adding(direction),
-                                robotPositions = newPositions.toSet(),
-                            ),
-                            cost = instructions.size + 1,
-                            heuristic = newDistances,
-                            parent = state,
-                        )
-                    } else {
-                        null
-                    }
+                }
+                if (anyMoved) {
+                    AStarNode(
+                        state = newPositions,
+                        cost = node.cost + 1,
+                        heuristic = heuristic(newPositions),
+                        parent = node,
+                    )
+                } else {
+                    null
                 }
             }
             .asIterable()
     }
 
-    return res.first().instructions.size.toLong()
+    return goalNode?.cost?.toLong() ?: error("no broadcast sequence shelters every robot")
 }
-
-fun applyInstructions(
-    instructions: PersistentList<Direction>,
-    robots: List<Position>,
-    grid: MutableGrid<Tile>,
-    startingRegion: Region,
-): List<Position> {
-    if (instructions.isEmpty()) return robots
-    var robots = robots
-    for (instruction in instructions) {
-        robots = robots.map {
-            grid.tryMove(it, instruction, startingRegion)
-        }
-    }
-
-    return robots
-}
-
-suspend fun main(): Unit =
-    with(Day10) {
-//        println(runPart1Solution())
-
-        println(runPart2Solution())
-    }
 
 value class AStarNode<S>(
     val state: S,
@@ -220,31 +139,46 @@ value class AStarNode<S>(
     val f: Int get() = cost + heuristic
 }
 
+/**
+ * A* shortest path over states of type [S], returning the reached goal node (or `null`
+ * if there is none). Nodes are deduplicated by [S] alone: [AStarNode] equality also
+ * covers cost, heuristic and the whole parent chain, so two nodes for the same state
+ * reached via different paths never compare equal — the open/closed bookkeeping
+ * therefore tracks states (`bestCost`), not nodes.
+ *
+ * Skipping closed states without ever re-opening them is only optimal for a consistent
+ * heuristic; a cheaper path found later would simply be queued again.
+ */
 inline fun <S> aStar(
     start: AStarNode<S>,
     goal: (AStarNode<S>) -> Boolean,
     neighbors: (AStarNode<S>) -> Iterable<AStarNode<S>>,
-): Sequence<S> {
-    val open = mutableListOf(start)
-    val closed = mutableSetOf<AStarNode<S>>()
+): AStarNode<S>? {
+    val open = PriorityQueue<AStarNode<S>>(compareBy<AStarNode<S>> { it.f }.thenBy { it.heuristic })
+    val bestCost = mutableMapOf<S, Int>()
+
+    open += start
+    bestCost[start.state] = start.cost
 
     while (open.isNotEmpty()) {
-        val current = open.minByOrNull { it.f }!!
-        if (goal(current)) {
-            return generateSequence(current) { it.parent }.map { it.state }
-        }
+        val current = open.poll()
 
-        open.remove(current)
-        closed.add(current)
+        // a cheaper route to this state was queued after this entry: skip it
+        if (current.cost > bestCost.getValue(current.state)) continue
+        if (goal(current)) return current
 
         for (neighbor in neighbors(current)) {
-            if (neighbor in closed) continue
-            val existing = open.find { it.state == neighbor.state }
-            if (existing == null || neighbor.cost < existing.cost) {
-                open.remove(existing)
-                open.add(neighbor)
+            val known = bestCost[neighbor.state]
+            if (known == null || neighbor.cost < known) {
+                bestCost[neighbor.state] = neighbor.cost
+                open += neighbor
             }
         }
     }
-    return emptySequence()
+    return null
 }
+
+suspend fun main(): Unit =
+    with(Day10) {
+        println(runPart2Solution())
+    }
